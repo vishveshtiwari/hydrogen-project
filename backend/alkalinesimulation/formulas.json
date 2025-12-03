@@ -1,0 +1,171 @@
+{
+  "constants": {
+    "fugitive_emission_multiplier": 11,
+    "td_losses_percentage": 17.5,
+    "percentage_divisor": 100.0,
+    "default_hydrogen_production": 1
+  },
+  "formulas": {
+    "electricity_emission": {
+      "description": "Electricity consumption x [(Grid Source x EF) + (Biomass x EF) + (Coal x EF) + ...]",
+      "expression": "electricity_consumption * total_emission_factor",
+      "variables": {
+        "total_emission_factor": {
+          "expression": "sum([(percentage / percentage_divisor) * ef for source, percentage in energy_source_mix.items() for ef in [grid_source if source.lower() == 'grid' else energy_grid_mix.get(source, {}).get('ef', 0)]])"
+        }
+      }
+    },
+    "embodied_re_emission": {
+      "description": "Embodied (RE) emission: {EF(Solar)* Solar Energy} + {EF(wind)*Wind Energy} + {EF(Hydro)*Hydroelectric} + {EF(Biomass)*Biomass}",
+      "expression": "sum([(energy_source_mix.get(source.capitalize(), 0.0) / percentage_divisor) * energy_grid_mix.get(source.capitalize(), {}).get('ef', 0.0) for source in renewable_sources])",
+      "variables": {
+        "renewable_sources": ["solar", "wind", "hydroelectric", "biomass", "nuclear"]
+      }
+    },
+    "grid_source_ef": {
+      "description": "Grid Source EF: [{EF x All other energy sources}/100] x (1 + T&D Losses)",
+      "expression": "(total_weighted_ef / percentage_divisor) * (1 + td_losses)",
+      "variables": {
+        "total_weighted_ef": {
+          "expression": "sum([src_data.get('ef', 0) * src_data.get('value', 0) for src_data in energy_grid_mix.values() if isinstance(src_data, dict)])"
+        },
+        "td_losses": {
+          "expression": "td_losses_percentage / percentage_divisor if td_losses_percentage > 1 else td_losses_percentage"
+        }
+      }
+    },
+    "scaling_factor": {
+      "description": "Get scaling factor (a or b): If Plant Capacity is not 0: a = Plant capacity x Operating Days, Else: b = Hydrogen Production",
+      "expression": "plant_capacity * operating_days if plant_capacity != 0 else (hydrogen_production if hydrogen_production != 0 else default_hydrogen_production)"
+    },
+    "scope1_emission": {
+      "description": "Scope 1 = Electricity Consumption x [{(Coal x EF) + (Oil x EF) + (Natural Gas x EF)} + Fugitive Emission] x a_or_b",
+      "expression": "(electricity_consumption * 0 + fugitive_emission) * scaling_factor",
+      "variables": {
+        "fugitive_emission": {
+          "expression": "fugitive_emission * fugitive_emission_multiplier"
+        }
+      }
+    },
+    "scope2_emission": {
+      "description": "Scope 2 = [{Electricity Consumption (Grid) x (EF/(1+ t&d losses))} + water source emission] x a_or_b",
+      "expression": "(grid_emission + water_source_emission) * scaling_factor",
+      "variables": {
+        "grid_emission": {
+          "expression": "electricity_consumption * (grid_source / (1 + td_losses))"
+        },
+        "water_source_emission": {
+          "expression": "water_consumption * water_source_emission"
+        },
+        "td_losses": {
+          "expression": "td_losses_percentage / percentage_divisor if td_losses_percentage > 1 else td_losses_percentage"
+        }
+      }
+    },
+    "scope3_emission": {
+      "description": "Scope 3 = [Embodied (Alkaline) + Embodied (RE) + (Grid Electricity Consumption* t&d losses* EF/ (1+ t&d losses))] x a_or_b",
+      "expression": "(embodied_alkaline + embodied_re + td_losses_emission) * scaling_factor",
+      "variables": {
+        "embodied_alkaline": {
+          "expression": "embodied_emission * hydrogen_production"
+        },
+        "embodied_re": {
+          "expression": "embodied_re_emission_result"
+        },
+        "td_losses_emission": {
+          "expression": "(grid_electricity_consumption * td_losses * grid_source) / (1 + td_losses)"
+        },
+        "td_losses": {
+          "expression": "td_losses_percentage / percentage_divisor if td_losses_percentage > 1 else td_losses_percentage"
+        }
+      }
+    },
+    "source_emissions": {
+      "electricity": {
+        "expression": "electricity_emission_result"
+      },
+      "fugitive_emission": {
+        "expression": "fugitive_emission * fugitive_emission_multiplier"
+      },
+      "water_source_emission": {
+        "expression": "water_consumption * water_source_emission"
+      },
+      "embodied_alkaline": {
+        "expression": "embodied_emission * hydrogen_production"
+      },
+      "embodied_re": {
+        "expression": "embodied_re_emission_result"
+      },
+      "total_emission": {
+        "expression": "electricity_emission_result + (fugitive_emission * fugitive_emission_multiplier) + (water_consumption * water_source_emission) + (embodied_emission * hydrogen_production) + embodied_re_emission_result"
+      }
+    },
+    "scope_emissions": {
+      "scope1": {
+        "expression": "scope1_emission_result"
+      },
+      "scope2": {
+        "expression": "scope2_emission_result"
+      },
+      "scope3": {
+        "expression": "scope3_emission_result"
+      },
+      "total_annual_emission": {
+        "expression": "scope1_emission_result + scope2_emission_result + scope3_emission_result"
+      }
+    }
+  },
+  "calculation_order": [
+    "grid_source_ef",
+    "electricity_emission", 
+    "embodied_re_emission",
+    "scaling_factor",
+    "scope1_emission",
+    "scope2_emission", 
+    "scope3_emission",
+    "source_emissions",
+    "scope_emissions"
+  ],
+  "input_mappings": {
+    "alkaline_input_fields": [
+      "electricityConsumption",
+      "fugitiveEmission", 
+      "waterConsumption",
+      "waterSourceEmission",
+      "embodiedEmission",
+      "hydrogenProduction",
+      "plantCapacity",
+      "operatingDays"
+    ],
+    "energy_source_mix_fields": [
+      "grid",
+      "biomass", 
+      "coal",
+      "hydroelectric",
+      "natural_gas",
+      "nuclear",
+      "oil",
+      "solar",
+      "wind"
+    ],
+    "energy_grid_mix_fields": [
+      "biomass",
+      "coal", 
+      "hydroelectric",
+      "oil_gas",
+      "nuclear",
+      "solar",
+      "wind",
+      "td_losses"
+    ]
+  },
+  "normalization": {
+    "key_cleanup": {
+      "remove_chars": [" ", "&", "-", "(", ")", "%"],
+      "convert_to_lowercase": true
+    }
+  }
+}
+
+
+

@@ -1,0 +1,94 @@
+# Backend (Django)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+env/
+*.egg-info/
+Pipfile
+Pipfile.lock
+
+# Django
+db.sqlite3
+*.log
+.env
+*.pem
+
+# Static and Media
+media/
+staticfiles/
+# static/
+
+# Caches
+*.cache
+*.mo
+*.pot
+
+# Test & Coverage
+htmlcov/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logfile
+logs/
+logs/*
+
+# Frontend (React + Vite + Tailwind)
+
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build output
+dist/
+dist-ssr/
+
+# Vite
+.vite/
+
+
+# Editor files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Miscellaneous
+.env
+.xlsx
+.csv
+.pdf
+*.md
+
+/opt/HDataAnalytics-dev_2.o/backend/backend/settings.py
+/opt/HDataAnalytics-dev_2.o/backend/backend/logs/*
+/opt/HDataAnalytics-dev_2.o/backend/backend/middleware.py

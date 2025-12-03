@@ -1,0 +1,176 @@
+{
+  "constants": {
+    "td_losses_default": 17.5,
+    "percentage_divisor": 100.0,
+    "default_hydrogen_production": 24,
+    "steam_mass": 3.8,
+    "energy_content": 0.31,
+    "fuel_ef_default": 2.99
+  },
+  "formulas": {
+    "grid_emission": {
+      "description": "Grid emission calculation based on grid electricity, T&D losses, and grid EF",
+      "expression": "grid_electricity * (grid_ef / ((1 - td_losses) * hydrogen_production * 1000))",
+      "variables": {
+        "td_losses": {
+          "expression": "td_losses / percentage_divisor if td_losses > 1 else td_losses"
+        }
+      }
+    },
+    "non_re_captive_emission": {
+      "description": "Non-RE captive power emission calculation",
+      "expression": "non_re_captive_power * grid_ef / ((1 - td_losses) * hydrogen_production * 1000) if grid_connected else (fuel_quantity * non_re_captive_power * non_re_ef) / (hydrogen_production * 1000)",
+      "variables": {
+        "td_losses": {
+          "expression": "td_losses / percentage_divisor if td_losses > 1 else td_losses"
+        }
+      }
+    },
+    "feed_stock_emission": {
+      "description": "Feed stock emission from water consumption",
+      "expression": "(electrolyser_water_consumption * water_type_ef) / (hydrogen_production * 1000)"
+    },
+    "electricity_emission": {
+      "description": "Total electricity emission (grid + non-RE captive)",
+      "expression": "grid_emission + non_re_captive_emission"
+    },
+    "material_emission": {
+      "description": "Material emission from water treatment",
+      "expression": "(total_water_consumption * water_treatment_material_ef) / (hydrogen_production * 1000)"
+    },
+    "steam_emission": {
+      "description": "Steam emission for solid oxide electrolysis",
+      "expression": "(fuel_quantity * thermal_energy_supply * fuel_ef) / (hydrogen_production * 1000)",
+      "conditions": {
+        "thermal_source": "boiler",
+        "thermal_energy_supply": "> 0"
+      }
+    },
+    "coproduct_emission": {
+      "description": "Co-product emission allocation for solid oxide",
+      "expression": "steam_emission * allocation_ratio",
+      "variables": {
+        "total_energy_output": {
+          "expression": "steam_mass * energy_content"
+        },
+        "allocation_ratio": {
+          "expression": "(steam_mass * energy_content) / total_energy_output if total_energy_output > 0 else 0"
+        }
+      }
+    },
+    "total_emission": {
+      "description": "Total emission calculation varies by simulation type",
+      "pem": {
+        "expression": "feed_stock_emission + electricity_emission + material_emission"
+      },
+      "alkaline": {
+        "expression": "feed_stock_emission + electricity_emission + material_emission"
+      },
+      "solid_oxide": {
+        "expression": "feed_stock_emission + electricity_emission  + steam_emission - coproduct_emission"
+      }
+    },
+    "total_annual_emission": {
+      "description": "Annual emission calculation",
+      "expression": "total_emission * hydrogen_production * operating_days"
+    },
+    "total_energy_output": {
+      "description": "Total energy output calculation",
+      "expression": "steam_mass * energy_content",
+      "variables": {
+        "steam_mass": {
+          "expression": "steam_mass"
+        },
+        "energy_content": {
+          "expression": "energy_content"
+        }
+      }
+    },
+    "allocation_ratio": {
+      "description": "Allocation ratio calculation",
+      "expression": "(steam_mass * energy_content) / total_energy_output if total_energy_output > 0 else 0",
+      "variables": {
+        "steam_mass": {
+          "expression": "steam_mass"
+        },
+        "energy_content": {
+          "expression": "energy_content"
+        },
+        "total_energy_output": {
+          "expression": "total_energy_output"
+        }
+      }
+    }
+  },
+  "calculation_order": [
+    "grid_emission",
+    "non_re_captive_emission",
+    "feed_stock_emission",
+    "electricity_emission",
+    "material_emission",
+    "steam_emission",
+    "coproduct_emission",
+    "total_emission",
+    "total_annual_emission"
+  ],
+  "input_mappings": {
+    "water_consumption_fields": [
+      "water_type",
+      "water_type_emission_factor",
+      "water_treatment_material_ef",
+      "electrolyzer_plant_requirement",
+      "cooling_plant_requirement",
+      "total_water_consumption"
+    ],
+    "electricity_input_fields": [
+      "indian_grid_ef",
+      "td_losses",
+      "fuel_ef",
+      "non_re_captive_power_ef"
+    ],
+    "energy_supply_fields": [
+      "grid_electricity",
+      "non_re_captive_power",
+      "thermal_energy"
+    ],
+    "non_re_captive_fields": [
+      "grid_connected",
+      "fuel_type",
+      "fuel_quantity"
+    ],
+    "thermal_energy_fields": [
+      "source",
+      "fuel_type",
+      "fuel_quantity"
+    ],
+    "simulation_fields": [
+      "hydrogen_production",
+      "operating_days",
+      "simulation_type"
+    ]
+  },
+  "simulation_types": {
+    "pem": {
+      "description": "PEM Electrolysis - Basic emission calculation",
+      "emission_components": ["feed_stock_emission", "electricity_emission", "material_emission"]
+    },
+    "alkaline": {
+      "description": "Alkaline Electrolysis - Basic emission calculation",
+      "emission_components": ["feed_stock_emission", "electricity_emission", "material_emission"]
+    },
+    "solid_oxide": {
+      "description": "Solid Oxide Electrolysis - Includes thermal energy and co-product allocation",
+      "emission_components": ["feed_stock_emission", "electricity_emission", "material_emission", "steam_emission"],
+      "co_product_components": ["coproduct_emission"]
+    }
+  },
+  "normalization": {
+    "key_cleanup": {
+      "remove_chars": [" ", "&", "-", "(", ")", "%"],
+      "convert_to_lowercase": true
+    }
+  }
+}
+
+
+

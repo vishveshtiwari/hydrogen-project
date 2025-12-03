@@ -1,0 +1,70 @@
+{
+  "constants": {
+    "hours_per_year": 8760,
+    "water_consumption_factor": 0.01,
+    "wastewater_consumption_factor": 0.005
+  },
+  "formulas": {
+    "land_purchase": "land_cost_per_acre * land_area",
+    "type3_cylinder_storage": "type3_cylinder_unit_cost * type3_cylinders",
+    "type4_cylinder_storage": "type4_cylinder_unit_cost * type4_cylinders",
+    "direct_capex": "land_purchase + civil_site_development + pem_electrolyzer_package_1mw + rectifier_dc_power_system + transformer_switchgear + compressor_system_delivery_pressure + ro_plant_200lh + ug_ro_water_tank_225000l + railway_siding_works + dispensing_stations_2units + type3_cylinder_storage + type4_cylinder_storage + cooling_system_ethylene_glycol + piping_valves_instruments + c_and_i_scada_analyzers + safety_systems_detectors_esd_vent_stack + electrical_interconnects_cabling + buildings_enclosures",
+    
+    "engineering_pm": "(engineering_pm_percent_direct / 100) * direct_capex",
+    "installation_commissioning": "(installation_commissioning_percent_direct / 100) * direct_capex",
+    "freight_logistics": "(freight_logistics_percent_direct / 100) * direct_capex",
+    "contingency": "(contingency_percent_direct / 100) * direct_capex",
+    "financing_idc": "(financing_idc_percent_direct / 100) * direct_capex",
+    "indirect_owner": "engineering_pm + installation_commissioning + freight_logistics + contingency + permits_environmental + insurance_during_construction + financing_idc",
+    
+    "total_capex": "direct_capex + indirect_owner",
+    
+    "operations_staff": "operations_staff_heads * avg_salary_per_head",
+    "routine_maintenance": "routine_maintenance_percent_direct_yr/100 * direct_capex",
+    "insurance_and_taxes": "insurance_property_taxes_percent_total_capex_yr/100 * total_capex",
+    "stack_replacement_provision": "(stack_replacement_cost_percent_electrolyzer_pkg / 100) * pem_electrolyzer_package_1mw / stack_replacement_interval_years",
+    "fixed_opex": "operations_staff + routine_maintenance + insurance_and_taxes + stack_replacement_provision",
+    
+    "electricity_cost": "(specific_electricity_electrolysis + specific_electricity_compression_and_aux) * Electricity_Tariff",
+    "water_cost": "water_tariff * water_consumption_factor",
+    "wastewater_cost": "wastewater_tariff * wastewater_consumption_factor",
+    "variable_cost": "electricity_cost + water_cost + wastewater_cost + consumables_and_chemicals",
+    "variable_opex": "variable_cost * annual_hydrogen",
+    
+    "applied_capacity": "target_capacity_override",
+    "annual_hydrogen": "capacity_factor / 100 * applied_capacity * hours_per_year",
+    
+    "capital_recovery_factor": "(discount_rate/100 * (1 + discount_rate/100) ** asset_life) / (((1 + discount_rate/100) ** asset_life) - 1)",
+    "annualized_capex": "total_capex * capital_recovery_factor",
+    
+    "lcoh": "(annualized_capex + fixed_opex) / annual_hydrogen + variable_cost"
+  },
+  "calculation_order": [
+    "land_purchase",
+    "type3_cylinder_storage", 
+    "type4_cylinder_storage",
+    "direct_capex",
+    "engineering_pm",
+    "installation_commissioning", 
+    "freight_logistics",
+    "contingency",
+    "financing_idc",
+    "indirect_owner",
+    "total_capex",
+    "operations_staff",
+    "routine_maintenance",
+    "insurance_and_taxes", 
+    "stack_replacement_provision",
+    "fixed_opex",
+    "electricity_cost",
+    "water_cost",
+    "wastewater_cost", 
+    "variable_cost",
+    "applied_capacity",
+    "annual_hydrogen",
+    "variable_opex",
+    "capital_recovery_factor",
+    "annualized_capex",
+    "lcoh"
+  ]
+}

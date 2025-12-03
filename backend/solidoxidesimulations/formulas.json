@@ -1,0 +1,109 @@
+{
+  "constants": {
+    "default_operating_days": 330,
+    "td_losses_percentage": 17.25,
+    "percentage_divisor": 100.0,
+    "default_hydrogen_production": 1
+  },
+  "formulas": {
+    "water_emission": {
+      "description": "1. Water Emission = water_consumption * water_source_emission (matches SolidOxideInput.water_consumption + WaterSourceEmission.water_source_emission)",
+      "expression": "water_consumption * water_source_emission"
+    },
+    "electricity_emission": {
+      "description": "2. Electricity Emission = electricity_consumption * Σ(energy_source_mix[% * EF]) using EnergySourceMix percentages and EF values",
+      "expression": "electricity_consumption * sum([(energy_source_mix.get(src, 0) / percentage_divisor) * energy_source_mix_ef.get(src, 0) for src in ['grid', 'biomass', 'coal', 'hydroelectric', 'natural_gas', 'nuclear', 'oil', 'solar', 'wind']])"
+    },
+    "thermal_emission": {
+      "description": "3. Thermal Emission = IF(heat_source_type == 'Natural Gas', heat_source_value * heat_source_emission, 0)",
+      "expression": "heat_source_value * heat_source_emission if heat_source_type and heat_source_type.lower() == 'natural gas' else 0"
+    },
+    "embodied_solid_oxide": {
+      "description": "4. Embodied Solid Oxide Emission = embodied_emission * hydrogen_production",
+      "expression": "embodied_emission * hydrogen_production"
+    },
+    "embodied_re": {
+      "description": "5. Embodied (RE) Emission = Σ(renewable sources % * EF)",
+      "expression": "sum([(energy_source_mix.get(src, 0) / percentage_divisor) * energy_source_mix_ef.get(src, 0) for src in renewable_sources])",
+      "variables": { "renewable_sources": ["solar", "wind", "hydroelectric", "biomass", "nuclear"] }
+    },
+    "total_emission_per_kg": {
+      "description": "6. Total Emission per Kg H2 = sum of component emissions (matches EmissionResults.total_emission_per_kg)",
+      "expression": "water_emission_result + electricity_emission_result + thermal_emission_result + embodied_solid_oxide_result + embodied_re_result"
+    },
+    "scope1": {
+      "description": "7. Scope 1 = electricity_consumption * Σ(Oil,Natural Gas,Coal % * EF) + thermal_emission",
+      "expression": "(electricity_consumption * sum([(energy_source_mix.get(src, 0) / percentage_divisor) * energy_source_mix_ef.get(src, 0) for src in scope1_sources])) + thermal_emission_result",
+      "variables": { "scope1_sources": ["oil", "natural_gas", "coal"] }
+    },
+    "scope2": {
+      "description": "8. Scope 2 = electricity_consumption * Grid(% * EF)",
+      "expression": "electricity_consumption * ((energy_source_mix.get('grid', 0) / percentage_divisor) * energy_source_mix_ef.get('grid', 0))"
+    },
+    "scope3": {
+      "description": "9. Scope 3 = Embodied Emission (Solid Oxide + RE)",
+      "expression": "embodied_solid_oxide_result + embodied_re_result"
+    },
+    "total_annual_emission": {
+      "description": "10. Total Annual Emission conditional: if operating_days then total_emission_per_kg * operating_days * plant_capacity else total_emission_per_kg * hydrogen_production",
+      "expression": "total_emission_per_kg_result * operating_days * plant_capacity if operating_days else total_emission_per_kg_result * hydrogen_production"
+    }
+  },
+  "calculation_order": [
+    "water_emission",
+    "electricity_emission",
+    "thermal_emission",
+    "embodied_solid_oxide",
+    "embodied_re",
+    "total_emission_per_kg",
+    "scope1",
+    "scope2",
+    "scope3",
+    "total_annual_emission"
+  ],
+  "input_mappings": {
+    "solid_oxide_input_fields": [
+      "operatingDays",
+      "waterConsumption",
+      "electricityConsumption",
+      "thermalConsumption",
+      "embodiedEmission",
+      "plantCapacity",
+      "oxygenProduction",
+      "hydrogenProduction",
+      "thermalEmission",
+      "waterSourceEmission",
+      "heatSourceType",
+      "heatSourceEmission"
+    ],
+    "energy_source_mix_fields": [
+      "grid",
+      "biomass",
+      "coal",
+      "hydroelectric",
+      "natural_gas",
+      "nuclear",
+      "oil",
+      "solar",
+      "wind"
+    ],
+    "energy_grid_mix_fields": [
+      "grid",
+      "biomass",
+      "coal",
+      "hydroelectric",
+      "natural_gas",
+      "nuclear",
+      "oil",
+      "solar",
+      "wind"
+    ]
+  },
+  "normalization": {
+    "key_cleanup": {
+      "remove_chars": [" ", "&", "-", "(", ")", "%"],
+      "convert_to_lowercase": true
+    }
+  }
+}
+

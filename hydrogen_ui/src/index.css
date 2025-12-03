@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+.logo-img { transition: filter 0.3s; }
+.dark .logo-img {
+	filter: brightness(1.2) contrast(1.6) saturate(1.4) drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+}
+
+/* Global theme transition smoothing */
+:root {
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html, body, #root {
+  transition: background-color 0.5s var(--ease-out-quart),
+              color 0.5s var(--ease-out-quart),
+              border-color 0.5s var(--ease-out-quart);
+}
+
+@keyframes move {
+	from {
+		transform: rotate(0deg) scale(12) translateX(-20px);
+	}
+	to {
+		transform: rotate(360deg) scale(18) translateX(20px);
+	}
+}

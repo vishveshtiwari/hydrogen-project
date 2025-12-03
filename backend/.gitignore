@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+/backend/__pycache__/
+*.py[cod]
+*.sqlite3
+*.log
+.env
+
+# Virtual environment
+.venv/
+venv/
+
+# Django stuff:
+*.pot
+*.pyc
+db.sqlite3
+media/
+staticfiles/
+
+# VSCode
+.vscode/
+
+# Mac/Linux/Windows OS files
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.csv
+.xlsx
+*.md
+# Migrations (optional, only if you don't want to track them)
+**/migrations/*.py
+!**/migrations/__init__.py
+
+backend/backend/settings.py
